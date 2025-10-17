@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 
-import { ForgotPasswordForm } from "./forgot-password-form";
+import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 
 export const metadata: Metadata = {
   title: "Forgot password",
 };
 
-export default function ForgotPasswordPage() {
+const ForgotPasswordPage = () => {
   return (
     <main className="flex min-h-svh items-center justify-center px-4">
       <div className="w-full space-y-6">
@@ -21,4 +21,6 @@ export default function ForgotPasswordPage() {
       </div>
     </main>
   );
-}
+};
+
+export default ForgotPasswordPage;

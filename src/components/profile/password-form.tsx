@@ -17,6 +17,7 @@ import { LoadingButton } from "@/components/loading-button";
 import { PasswordInput } from "@/components/password-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+import { authClient } from "@/lib/auth-client";
 import { passwordSchema } from "@/lib/validation";
 
 const updatePasswordSchema = z.object({
@@ -28,7 +29,7 @@ const updatePasswordSchema = z.object({
 
 type UpdatePasswordValues = z.infer<typeof updatePasswordSchema>;
 
-export function PasswordForm() {
+export const PasswordForm = () => {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,12 +41,26 @@ export function PasswordForm() {
     },
   });
 
-  async function onSubmit({
+  const onSubmit = async ({
     currentPassword,
     newPassword,
-  }: UpdatePasswordValues) {
-    // TODO: Handle password update
-  }
+  }: UpdatePasswordValues) => {
+    setStatus(null);
+    setError(null);
+
+    const { error } = await authClient.changePassword({
+      currentPassword,
+      newPassword,
+      revokeOtherSessions: true,
+    });
+
+    if (error) {
+      setError(error.message || "Failed to change password");
+    } else {
+      setStatus("Password changed");
+      form.reset();
+    }
+  };
 
   const loading = form.formState.isSubmitting;
 
@@ -103,4 +118,4 @@ export function PasswordForm() {
       </CardContent>
     </Card>
   );
-}
+};

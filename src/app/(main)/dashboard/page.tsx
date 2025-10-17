@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { format } from "date-fns";
 import type { Metadata } from "next";
+import { unauthorized } from "next/navigation";
 import { CalendarDaysIcon, MailIcon, ShieldIcon, UserIcon } from "lucide-react";
 
 import {
@@ -14,12 +15,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 
+import { User } from "@/lib/auth";
+import { getServerSession } from "@/lib/get-session";
+
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
-export default function DashboardPage() {
-  // TODO: Check for authentication
+const DashboardPage = async () => {
+  const session = await getServerSession();
+  const user = session?.user;
+
+  if (!user) unauthorized();
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-12">
@@ -30,24 +37,20 @@ export default function DashboardPage() {
             Welcome back! Here&apos;s your account overview.
           </p>
         </div>
-        {/* TODO: Use actual user data */}
-        <EmailVerificationAlert />
-        <ProfileInformation />
+        {!user.emailVerified && <EmailVerificationAlert />}
+        <ProfileInformation user={user} />
       </div>
     </main>
   );
+};
+
+export default DashboardPage;
+
+interface ProfileInformationProps {
+  user: User;
 }
 
-function ProfileInformation() {
-  // TODO: Render real user info
-  const user = {
-    name: "John Doe",
-    email: "john.doe@example.com",
-    image: undefined,
-    role: "admin",
-    createdAt: new Date(),
-  };
-
+function ProfileInformation({ user }: ProfileInformationProps) {
   return (
     <Card>
       <CardHeader>

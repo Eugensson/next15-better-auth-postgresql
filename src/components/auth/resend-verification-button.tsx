@@ -4,19 +4,36 @@ import { useState } from "react";
 
 import { LoadingButton } from "@/components/loading-button";
 
+import { authClient } from "@/lib/auth-client";
+
 interface ResendVerificationButtonProps {
   email: string;
 }
 
-export function ResendVerificationButton({
+export const ResendVerificationButton = ({
   email,
-}: ResendVerificationButtonProps) {
+}: ResendVerificationButtonProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function resendVerificationEmail() {
-    // TODO: Resend verification email
+    setSuccess(null);
+    setError(null);
+    setIsLoading(true);
+
+    const { error } = await authClient.sendVerificationEmail({
+      email,
+      callbackURL: "/email-verified",
+    });
+
+    setIsLoading(false);
+
+    if (error) {
+      setError(error.message || "Something went wrong");
+    } else {
+      setSuccess("Verification email sent successfully");
+    }
   }
 
   return (
@@ -41,4 +58,4 @@ export function ResendVerificationButton({
       </LoadingButton>
     </div>
   );
-}
+};

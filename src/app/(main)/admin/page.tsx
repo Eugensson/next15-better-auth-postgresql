@@ -1,13 +1,21 @@
 import type { Metadata } from "next";
+import { forbidden, unauthorized } from "next/navigation";
 
 import { DeleteApplication } from "./delete-application";
+
+import { getServerSession } from "@/lib/get-session";
 
 export const metadata: Metadata = {
   title: "Admin",
 };
 
-export default function AdminPage() {
-  // TODO: Check for admin role
+const AdminPage = async () => {
+  const session = await getServerSession();
+  const user = session?.user;
+
+  if (!user) unauthorized();
+
+  if (user.role !== "admin") forbidden();
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-12">
@@ -22,4 +30,6 @@ export default function AdminPage() {
       </div>
     </main>
   );
-}
+};
+
+export default AdminPage;

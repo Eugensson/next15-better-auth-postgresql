@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
+import { unauthorized } from "next/navigation";
 
-import { EmailForm } from "./email-form";
-import { PasswordForm } from "./password-form";
-import { ProfileDetailsForm } from "./profile-details-form";
-import { LogoutEverywhereButton } from "./logout-everywhere-button";
+import { EmailForm } from "@/components/profile/email-form";
+import { PasswordForm } from "@/components/profile/password-form";
+import { ProfileDetailsForm } from "@/components/profile/profile-details-form";
+import { LogoutEverywhereButton } from "@/components/profile/logout-everywhere-button";
+
+import { getServerSession } from "@/lib/get-session";
 
 export const metadata: Metadata = {
   title: "Profile",
 };
 
-export default function ProfilePage() {
-  // TODO: Check for authentication
+const ProfilePage = async () => {
+  const session = await getServerSession();
+  const user = session?.user;
+
+  if (!user) unauthorized();
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-12">
@@ -23,10 +29,10 @@ export default function ProfilePage() {
         </div>
         <div className="flex flex-col gap-6 lg:flex-row">
           <div className="flex-1">
-            <ProfileDetailsForm />
+            <ProfileDetailsForm user={user} />
           </div>
           <div className="flex-1 space-y-6">
-            <EmailForm currentEmail="john.doe@example.com" />
+            <EmailForm currentEmail={user.email} />
             <PasswordForm />
             <LogoutEverywhereButton />
           </div>
@@ -34,4 +40,6 @@ export default function ProfilePage() {
       </div>
     </main>
   );
-}
+};
+
+export default ProfilePage;

@@ -21,6 +21,9 @@ import { UserAvatar } from "@/components/user-avatar";
 import { LoadingButton } from "@/components/loading-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+import { User } from "@/lib/auth";
+import { authClient } from "@/lib/auth-client";
+
 const updateProfileSchema = z.object({
   name: z.string().trim().min(1, { message: "Name is required" }),
   image: z.string().optional().nullable(),
@@ -28,17 +31,14 @@ const updateProfileSchema = z.object({
 
 export type UpdateProfileValues = z.infer<typeof updateProfileSchema>;
 
-export function ProfileDetailsForm() {
-  const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+interface ProfileDetailsFormProps {
+  user: User;
+}
 
+export const ProfileDetailsForm = ({ user }: ProfileDetailsFormProps) => {
   const router = useRouter();
-
-  // TODO: Render real user info
-  const user = {
-    name: "John Doe",
-    image: undefined,
-  };
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
 
   const form = useForm<UpdateProfileValues>({
     resolver: zodResolver(updateProfileSchema),
@@ -48,11 +48,21 @@ export function ProfileDetailsForm() {
     },
   });
 
-  async function onSubmit({ name, image }: UpdateProfileValues) {
-    // TODO: Handle profile update
-  }
+  const onSubmit = async ({ name, image }: UpdateProfileValues) => {
+    setStatus(null);
+    setError(null);
 
-  function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const { error } = await authClient.updateUser({ name, image });
+
+    if (error) {
+      setError(error.message || "Failed to update profile");
+    } else {
+      setStatus("Profile updated successfully");
+      router.refresh();
+    }
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
@@ -62,7 +72,7 @@ export function ProfileDetailsForm() {
       };
       reader.readAsDataURL(file);
     }
-  }
+  };
 
   const imagePreview = form.watch("image");
 
@@ -145,4 +155,4 @@ export function ProfileDetailsForm() {
       </CardContent>
     </Card>
   );
-}
+};

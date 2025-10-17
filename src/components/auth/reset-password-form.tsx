@@ -18,6 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { LoadingButton } from "@/components/loading-button";
 import { PasswordInput } from "@/components/password-input";
 
+import { authClient } from "@/lib/auth-client";
 import { passwordSchema } from "@/lib/validation";
 
 const resetPasswordSchema = z.object({
@@ -30,7 +31,7 @@ interface ResetPasswordFormProps {
   token: string;
 }
 
-export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
+export const ResetPasswordForm = ({ token }: ResetPasswordFormProps) => {
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,7 +43,21 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   });
 
   async function onSubmit({ newPassword }: ResetPasswordValues) {
-    // TODO: Handle password reset request
+    setSuccess(null);
+    setError(null);
+
+    const { error } = await authClient.resetPassword({
+      token,
+      newPassword,
+    });
+
+    if (error) {
+      setError(error.message || "Something went wrong");
+    } else {
+      setSuccess("Password reset successfully. You can now sign in.");
+      setTimeout(() => router.push("/sign-in"), 3000);
+      form.reset();
+    }
   }
 
   const loading = form.formState.isSubmitting;
@@ -89,4 +104,4 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       </CardContent>
     </Card>
   );
-}
+};

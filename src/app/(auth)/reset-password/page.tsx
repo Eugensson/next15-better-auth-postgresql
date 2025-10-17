@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { ResetPasswordForm } from "./reset-password-form";
+import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 
 export const metadata: Metadata = {
   title: "Reset password",
@@ -10,9 +10,7 @@ interface ResetPasswordPageProps {
   searchParams: Promise<{ token: string }>;
 }
 
-export default async function ResetPasswordPage({
-  searchParams,
-}: ResetPasswordPageProps) {
+const ResetPasswordPage = async ({ searchParams }: ResetPasswordPageProps) => {
   const { token } = await searchParams;
 
   return (
@@ -26,7 +24,9 @@ export default async function ResetPasswordPage({
       )}
     </main>
   );
-}
+};
+
+export default ResetPasswordPage;
 
 interface ResetPasswordUIProps {
   token: string;

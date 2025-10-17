@@ -2,10 +2,11 @@
 
 import { z } from "zod";
 import Link from "next/link";
+import { toast } from "sonner";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter, useSearchParams } from "next/navigation";
 
 import {
   Card,
@@ -24,56 +25,88 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { GitHubIcon } from "@/components/icons/GitHubIcon";
-import { GoogleIcon } from "@/components/icons/GoogleIcon";
+import { passwordSchema } from "@/lib/validation";
 import { LoadingButton } from "@/components/loading-button";
 import { PasswordInput } from "@/components/password-input";
 
-const signInSchema = z.object({
-  email: z.email({ message: "Please enter a valid email" }),
-  password: z.string().min(1, { message: "Password is required" }),
-  rememberMe: z.boolean().optional(),
-});
+import { authClient } from "@/lib/auth-client";
 
-type SignInValues = z.infer<typeof signInSchema>;
+const signUpSchema = z
+  .object({
+    name: z.string().min(1, { message: "Name is required" }),
+    email: z.email({ message: "Please enter a valid email" }),
+    password: passwordSchema,
+    passwordConfirmation: z
+      .string()
+      .min(1, { message: "Please confirm password" }),
+  })
+  .refine((data) => data.password === data.passwordConfirmation, {
+    message: "Passwords do not match",
+    path: ["passwordConfirmation"],
+  });
 
-export function SignInForm() {
-  const [loading, setLoading] = useState(false);
+type SignUpValues = z.infer<typeof signUpSchema>;
+
+export const SignUpForm = () => {
   const [error, setError] = useState<string | null>(null);
 
   const router = useRouter();
-  const searchParams = useSearchParams();
 
-  const form = useForm<SignInValues>({
-    resolver: zodResolver(signInSchema),
+  const form = useForm<SignUpValues>({
+    resolver: zodResolver(signUpSchema),
     defaultValues: {
+      name: "",
       email: "",
       password: "",
-      rememberMe: false,
+      passwordConfirmation: "",
     },
   });
 
-  async function onSubmit({ email, password, rememberMe }: SignInValues) {
-    // TODO: Handle sign in
+  async function onSubmit({ email, password, name }: SignUpValues) {
+    setError(null);
+
+    const { error } = await authClient.signUp.email({
+      email,
+      password,
+      name,
+      callbackURL: "/email-verified",
+    });
+
+    if (error) {
+      setError(error.message || "Something went wrong");
+    } else {
+      toast.success("Signed up successfully");
+      router.push("/dashboard");
+    }
   }
 
-  async function handleSocialSignIn(provider: "google" | "github") {
-    // TODO: Handle social sign in
-  }
+  const loading = form.formState.isSubmitting;
 
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle className="text-lg md:text-xl">Sign In</CardTitle>
+        <CardTitle className="text-lg md:text-xl">Sign Up</CardTitle>
         <CardDescription className="text-xs md:text-sm">
-          Enter your email below to login to your account
+          Enter your information to create an account
         </CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="John Doe" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             <FormField
               control={form.control}
               name="email"
@@ -97,18 +130,10 @@ export function SignInForm() {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <div className="flex items-center">
-                    <FormLabel>Password</FormLabel>
-                    <Link
-                      href="/forgot-password"
-                      className="ml-auto inline-block text-sm underline"
-                    >
-                      Forgot your password?
-                    </Link>
-                  </div>
+                  <FormLabel>Password</FormLabel>
                   <FormControl>
                     <PasswordInput
-                      autoComplete="current-password"
+                      autoComplete="new-password"
                       placeholder="Password"
                       {...field}
                     />
@@ -120,16 +145,18 @@ export function SignInForm() {
 
             <FormField
               control={form.control}
-              name="rememberMe"
+              name="passwordConfirmation"
               render={({ field }) => (
-                <FormItem className="flex items-center gap-2">
+                <FormItem>
+                  <FormLabel>Confirm Password</FormLabel>
                   <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
+                    <PasswordInput
+                      autoComplete="new-password"
+                      placeholder="Confirm password"
+                      {...field}
                     />
                   </FormControl>
-                  <FormLabel>Remember me</FormLabel>
+                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -141,45 +168,21 @@ export function SignInForm() {
             )}
 
             <LoadingButton type="submit" className="w-full" loading={loading}>
-              Login
+              Create an account
             </LoadingButton>
-
-            <div className="flex w-full flex-col items-center justify-between gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full gap-2"
-                disabled={loading}
-                onClick={() => handleSocialSignIn("google")}
-              >
-                <GoogleIcon width="0.98em" height="1em" />
-                Sign in with Google
-              </Button>
-
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full gap-2"
-                disabled={loading}
-                onClick={() => handleSocialSignIn("github")}
-              >
-                <GitHubIcon />
-                Sign in with Github
-              </Button>
-            </div>
           </form>
         </Form>
       </CardContent>
       <CardFooter>
         <div className="flex w-full justify-center border-t pt-4">
           <p className="text-muted-foreground text-center text-xs">
-            Don&apos;t have an account?{" "}
-            <Link href="/sign-up" className="underline">
-              Sign up
+            Already have an account?{" "}
+            <Link href="/sign-in" className="underline">
+              Sign in
             </Link>
           </p>
         </div>
       </CardFooter>
     </Card>
   );
-}
+};

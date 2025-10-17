@@ -1,11 +1,19 @@
 "use server";
 
 import { setTimeout } from "node:timers/promises";
+import { forbidden, unauthorized } from "next/navigation";
 
-export async function deleteApplication() {
-  // TODO: Handle authentication + authorization
+import { getServerSession } from "@/lib/get-session";
+
+export const deleteApplication = async () => {
+  const session = await getServerSession();
+  const user = session?.user;
+
+  if (!user) unauthorized();
+
+  if (user.role !== "admin") forbidden();
 
   // Delete app...
 
   await setTimeout(800);
-}
+};

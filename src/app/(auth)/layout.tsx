@@ -1,7 +1,14 @@
-import { ReactNode } from "react";
+import { redirect } from "next/navigation";
 
-export default function AuthLayout({ children }: { children: ReactNode }) {
-  // TODO: Redirect already logged-in users
+import { getServerSession } from "@/lib/get-session";
 
-  return children;
-}
+const AuthLayout = async ({ children }: { children: React.ReactNode }) => {
+  const session = await getServerSession();
+  const user = session?.user;
+
+  if (user) redirect("/dashboard");
+
+  return <>{children}</>;
+};
+
+export default AuthLayout;

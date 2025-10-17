@@ -17,13 +17,15 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadingButton } from "@/components/loading-button";
 
+import { authClient } from "@/lib/auth-client";
+
 const forgotPasswordSchema = z.object({
   email: z.email({ message: "Please enter a valid email" }),
 });
 
 type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 
-export function ForgotPasswordForm() {
+export const ForgotPasswordForm = () => {
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +35,22 @@ export function ForgotPasswordForm() {
   });
 
   async function onSubmit({ email }: ForgotPasswordValues) {
-    // TODO: Handle password reset
+    setSuccess(null);
+    setError(null);
+
+    const { error } = await authClient.requestPasswordReset({
+      email,
+      redirectTo: "/reset-password",
+    });
+
+    if (error) {
+      setError(error.message || "Something went wrong");
+    } else {
+      setSuccess(
+        "If an account exists for this email, we've sent you a password reset link",
+      );
+      form.reset();
+    }
   }
 
   const loading = form.formState.isSubmitting;
@@ -80,4 +97,4 @@ export function ForgotPasswordForm() {
       </CardContent>
     </Card>
   );
-}
+};

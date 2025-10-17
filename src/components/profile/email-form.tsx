@@ -1,6 +1,6 @@
 "use client";
 
-import z from "zod";
+import * as z from "zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,6 +17,8 @@ import { Input } from "@/components/ui/input";
 import { LoadingButton } from "@/components/loading-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+import { authClient } from "@/lib/auth-client";
+
 export const updateEmailSchema = z.object({
   newEmail: z.email({ message: "Enter a valid email" }),
 });
@@ -27,9 +29,9 @@ interface EmailFormProps {
   currentEmail: string;
 }
 
-export function EmailForm({ currentEmail }: EmailFormProps) {
-  const [status, setStatus] = useState<string | null>(null);
+export const EmailForm = ({ currentEmail }: EmailFormProps) => {
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
 
   const form = useForm<UpdateEmailValues>({
     resolver: zodResolver(updateEmailSchema),
@@ -38,9 +40,21 @@ export function EmailForm({ currentEmail }: EmailFormProps) {
     },
   });
 
-  async function onSubmit(values: UpdateEmailValues) {
-    // TODO: Handle email update
-  }
+  const onSubmit = async ({ newEmail }: UpdateEmailValues) => {
+    setStatus(null);
+    setError(null);
+
+    const { error } = await authClient.changeEmail({
+      newEmail,
+      callbackURL: "/email-verified",
+    });
+
+    if (error) {
+      setError(error.message || "Failed to initiate email change");
+    } else {
+      setStatus("Verification email sent to your current address");
+    }
+  };
 
   const loading = form.formState.isSubmitting;
 
@@ -88,4 +102,4 @@ export function EmailForm({ currentEmail }: EmailFormProps) {
       </CardContent>
     </Card>
   );
-}
+};
